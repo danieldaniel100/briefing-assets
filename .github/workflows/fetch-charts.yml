@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'fetch/*.txt'
+      - '.github/workflows/fetch-charts.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,8 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download charts listed in fetch files (format per line: <repo-path> <drive-file-id>)
+      - name: Download charts listed in fetch files
         run: |
+          # each line in fetch/*.txt is: <repo-path> <drive-file-id>
           set -e
           for f in fetch/*.txt; do
             while read -r path id; do
@@ -20,7 +22,7 @@ jobs:
               case "$path" in \#*) continue;; esac
               mkdir -p "$(dirname "$path")"
               curl -sfL -o "$path" "https://drive.usercontent.google.com/download?id=${id}&export=download"
-              file "$path" | grep -q 'PNG image' || { echo "not png: $path"; exit 1; }
+              file "$path" | grep -q 'PNG image' || { echo "not png $path"; exit 1; }
               echo "ok $path $(sha256sum "$path" | cut -c1-16)"
             done < "$f"
           done
